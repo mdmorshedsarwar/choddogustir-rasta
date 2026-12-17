@@ -1,0 +1,62 @@
+<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>চৌদ্দগুষ্টির রাস্তা — Art Quality M1</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,"Noto Sans Bengali",sans-serif;background:#88c9db;color:#fff;touch-action:none}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}.pill{background:rgba(13,37,48,.8);border:1px solid #ffe2ad80;box-shadow:0 10px 28px #19374233;backdrop-filter:blur(9px);border-radius:17px}
+#top{position:absolute;top:15px;left:15px;padding:12px 17px}#top strong{display:block;color:#ffe4a3;font-size:21px;letter-spacing:.1px}#top small{color:#c8e7eb}#hint{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);padding:11px 15px;font-size:12px;white-space:nowrap}#mode{position:absolute;top:15px;right:15px;padding:12px 15px;font-size:13px;text-align:right}#status{position:absolute;top:89px;left:15px;padding:8px 12px;font-size:12px;max-width:265px}#status.error{border-color:#f88}
+#title{position:fixed;inset:0;z-index:4;background:linear-gradient(130deg,#092b3aee,#244b5cdd);display:grid;place-items:center;padding:20px}#card{background:#143849e8;max-width:480px;border:1px solid #ffdc97;border-radius:25px;padding:31px;text-align:center;box-shadow:0 18px 90px #0008}h1{color:#ffdc8a;font-size:clamp(34px,6vw,51px);line-height:1.18;margin:10px 0}p{line-height:1.7;color:#d9f1f4}button{font:inherit;cursor:pointer}#start{border:0;border-radius:14px;padding:15px 20px;font-weight:900;background:#ffd784;color:#163746;width:100%;font-size:17px}
+#mobile{display:none;position:absolute;inset:0}#stick{position:absolute;left:25px;bottom:25px;width:127px;height:127px;border:2px solid #fff8;border-radius:50%;background:#173d5888;pointer-events:auto}#nub{position:absolute;left:39px;top:39px;width:46px;height:46px;border-radius:50%;background:#f2f8ffcc;border:2px solid white}
+#actions{position:absolute;right:24px;bottom:31px;display:flex;gap:11px}#actions button{pointer-events:auto;width:68px;height:68px;border-radius:50%;border:2px solid #ffdf9c;background:#173f52d9;color:#fff;font-weight:800}
+#credit{position:absolute;right:14px;bottom:15px;color:#fff8;font-size:11px}#notification{position:absolute;top:43%;left:50%;transform:translate(-50%,-50%);padding:13px 18px;max-width:80vw;display:none;text-align:center;font-size:14px}
+@media(pointer:coarse){#mobile{display:block}#hint{display:none}#credit{bottom:9px;font-size:9px}#top strong{font-size:16px}#mode{font-size:11px}#status{top:82px;font-size:10px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script></head>
+<body><div id="hud"><div id="top" class="pill"><strong>চৌদ্দগুষ্টির রাস্তা</strong><small>Created by Ratul · Art Quality M1</small></div><div id="mode" class="pill">🏘️ বাংলা বাজার<br>🌿 গ্রামপথ</div><div id="status" class="pill">3D মডেল লোড হচ্ছে...</div><div id="hint" class="pill">WASD / Arrow: হাঁটা · Shift: দৌড় · Space: লাফ · Mouse drag: ক্যামেরা</div><div id="mobile"><div id="stick"><div id="nub"></div></div><div id="actions"><button id="run">দৌড়</button><button id="jump">লাফ</button></div></div><div id="credit">CC0 3D models: Quaternius · Concept preview</div><div id="notification" class="pill"></div></div>
+<div id="title"><div id="card"><small>বাংলাদেশি কার্টুন ওপেন ওয়ার্ল্ড</small><h1>চৌদ্দগুষ্টির রাস্তা</h1><p>এই নতুন Art Quality Preview-তে আগে বাস্তব GLB চরিত্র, দোকান, ভবন ও গাছের মান পরীক্ষা করছি। এটি এখনও পূর্ণ গেম নয়।</p><button id="start" disabled>মডেল লোড হচ্ছে...</button><p id="loading">3D সম্পদ প্রস্তুত হচ্ছে</p><small>Created by Ratul</small></div></div>
+<script type="module">
+import * as T from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const $=id=>document.getElementById(id),scene=new T.Scene();scene.background=new T.Color(0xa3dce7);scene.fog=new T.Fog(0xa3dce7,75,155);const camera=new T.PerspectiveCamera(60,innerWidth/innerHeight,.1,280);
+const ren=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});ren.setPixelRatio(Math.min(devicePixelRatio,1.5));ren.setSize(innerWidth,innerHeight);ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;ren.outputColorSpace=T.SRGBColorSpace;ren.toneMapping=T.ACESFilmicToneMapping;ren.toneMappingExposure=1.25;document.body.prepend(ren.domElement);
+scene.add(new T.HemisphereLight(0xdaf8ff,0x7a8765,2.25));const sunlight=new T.DirectionalLight(0xffebcb,3.3);sunlight.position.set(-26,40,-18);sunlight.castShadow=true;sunlight.shadow.mapSize.set(1024,1024);Object.assign(sunlight.shadow.camera,{left:-60,right:60,top:60,bottom:-60});scene.add(sunlight);
+const m=(c,r=1)=>new T.MeshStandardMaterial({color:c,roughness:r}),green=m(0x83b98b),stone=m(0xcbd2c3),street=m(0x596875),walk=m(0xc6bca3),water=m(0x5bbec7,.28);
+function box(x,y,z,w,h,d,material){const a=new T.Mesh(new T.BoxGeometry(w,h,d),material);a.position.set(x,y,z);a.receiveShadow=true;scene.add(a);return a}
+box(0,-.22,0,130,.4,115,green);box(0,-.01,0,16,.15,108,street);box(-11,.045,0,6,.12,108,walk);box(11,.045,0,6,.12,108,walk);
+box(35,-.03,25,27,.08,20,water);for(let z=-48;z<50;z+=6){box(0,.085,z,0.2,.015,2.5,m(0xffe4a1))}
+function textureSign(text,accent){const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle=accent;ctx.fillRect(0,0,512,128);ctx.strokeStyle='#f7df92';ctx.lineWidth=10;ctx.strokeRect(5,5,502,118);ctx.font='bold 59px system-ui';ctx.fillStyle='white';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,256,66);return new T.CanvasTexture(c)}
+function sign(x,z,text,color){const a=new T.Mesh(new T.PlaneGeometry(7,1.7),new T.MeshBasicMaterial({map:textureSign(text,color),side:T.DoubleSide}));a.position.set(x,4.4,z);a.rotation.y=Math.PI/2;scene.add(a)}
+sign(-19,-10,'রাতুল বাজার','#276574');sign(-19,19,'চায়ের দোকান','#8f5e31');
+const base='https://cdn.jsdelivr.net/gh/trebeljahr/quaternius-showcase@main/public/glb/';
+const loader=new GLTFLoader();let loaded=0,failed=0;const ready=[];
+function loadModel(pack,name,x,z,height,scale,rotation=0){
+ const url=base+pack+'/'+name+'.glb';
+ const task=new Promise(resolve=>{loader.load(url,g=>{
+  const obj=g.scene;obj.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(obj);const size=bb.getSize(new T.Vector3()),mid=bb.getCenter(new T.Vector3());if(size.y<.001){failed++;resolve(null);return}
+  obj.position.sub(mid);obj.position.y+=size.y/2;
+  const root=new T.Group();root.position.set(x,0,z);root.rotation.y=rotation;root.scale.setScalar(height/size.y);root.add(obj);
+  obj.traverse(p=>{if(p.isMesh){p.castShadow=true;p.receiveShadow=true}});scene.add(root);loaded++;resolve({root,animations:g.animations,size});
+ },undefined,e=>{console.warn('Missing model:',url,e);failed++;resolve(null)})});
+ ready.push(task);return task;
+}
+let hero=null,mixer=null,clips={};
+const heroTask=loadModel('modular_men','Casual',0,0,2.9,1);
+heroTask.then(model=>{if(!model)return;hero=model.root;if(model.animations.length){mixer=new T.AnimationMixer(model.root.children[0]);for(const a of model.animations){clips[a.name.toLowerCase()]=mixer.clipAction(a)}const idle=Object.entries(clips).find(([k])=>/idle|stand/.test(k));if(idle){idle[1].play()}}});
+const bldgs=[['2Story_Balcony_Mat',-22,-27,9,0],['2Story_Wide_Mat',-22,-8,9,.15],['2Story_Sign_Mat',-22,13,8,0],['1Story_GableRoof_Mat',-22,34,6,0],['2Story_Columns_Mat',22,-33,9,Math.PI],['2Story_Center_Mat',22,-12,8,Math.PI],['1Story_Sign_Mat',22,12,7,Math.PI],['2Story_GableRoof_Mat',22,35,8,Math.PI]];
+bldgs.forEach(([n,x,z,h,r])=>loadModel('buildings_pack_3',n,x,z,h,1,r));
+for(let i=0;i<12;i++){const x=(i%2?38:-38)+(i%3)*2,z=-43+Math.floor(i/2)*17;loadModel('nature_pack',i%2?'CommonTree_1':'BirchTree_2',x,z,7+i%3,1)}
+for(let i=0;i<4;i++)loadModel('modular_men',i%2?'Farmer':'Casual2',(i%2?12:-12),-31+i*20,2.6,1,i%2?0:Math.PI);
+const npcFlags=[];function missionMarker(x,z){const t=new T.Mesh(new T.TorusGeometry(1.1,.15,8,32),new T.MeshBasicMaterial({color:0xffd36b}));t.position.set(x,3,z);scene.add(t);npcFlags.push(t)}
+missionMarker(0,-37);
+let playing=false,readyGame=false;Promise.allSettled(ready).then(()=>{readyGame=!!hero;$('loading').textContent=hero?'✅ বাস্তব 3D মডেল লোড: '+loaded+'টি; ব্যর্থ: '+failed+'টি':'চরিত্রের GLB মডেল লোড হয়নি। ইন্টারনেট/CDN পরীক্ষা করো।';$('status').textContent=$('loading').textContent;$('start').disabled=!hero;$('start').textContent=hero?'▶ 3D দুনিয়ায় প্রবেশ করো':'মডেল পাওয়া যায়নি';});
+$('start').onclick=()=>{if(!readyGame)return;playing=true;$('title').style.display='none';$('status').textContent='মিশন: রাস্তার হলুদ চিহ্নে যাও'};
+let x=0,z=4,y=0,jumpV=0,angle=0,holdRun=false,jumpNow=false,t=performance.now(),joystick={x:0,y:0};const keys=new Set();
+addEventListener('keydown',e=>{keys.add(e.code);if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()});addEventListener('keyup',e=>keys.delete(e.code));
+let drag=false,px=0;ren.domElement.addEventListener('pointerdown',e=>{drag=true;px=e.clientX});addEventListener('pointerup',()=>drag=false);addEventListener('pointermove',e=>{if(drag){angle-=(e.clientX-px)*.006;px=e.clientX}});
+const stick=$('stick'),nub=$('nub');function moveStick(e){const r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,k=Math.min(1,49/Math.max(1,Math.hypot(dx,dy)));joystick={x:dx*k/49,y:dy*k/49};nub.style.transform='translate('+joystick.x*35+'px,'+joystick.y*35+'px)'}stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);moveStick(e)};stick.onpointermove=e=>{if(stick.hasPointerCapture(e.pointerId))moveStick(e)};stick.onpointerup=stick.onpointercancel=()=>{joystick={x:0,y:0};nub.style.transform=''};
+$('run').onpointerdown=()=>holdRun=true;$('run').onpointerup=$('run').onpointercancel=()=>holdRun=false;$('jump').onpointerdown=()=>jumpNow=true;
+let missionDone=false;function frame(now){requestAnimationFrame(frame);const dt=Math.min(.045,(now-t)/1000);t=now;
+if(hero&&playing){const fb=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-joystick.y,side=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0)+joystick.x;const len=Math.hypot(fb,side),v=(keys.has('ShiftLeft')||holdRun)?8.5:4.6;
+if(len>.1){const dx=(Math.sin(angle)*fb+Math.cos(angle)*side)/Math.max(len,1),dz=(-Math.cos(angle)*fb+Math.sin(angle)*side)/Math.max(len,1);x=T.MathUtils.clamp(x+dx*v*dt,-49,49);z=T.MathUtils.clamp(z+dz*v*dt,-49,49);hero.rotation.y=Math.atan2(-dx,-dz)}
+if((keys.has('Space')||jumpNow)&&y<=0){jumpV=7.3;jumpNow=false}jumpV-=20*dt;y=Math.max(0,y+jumpV*dt);if(!y)jumpV=0;hero.position.set(x,y,z);if(mixer)mixer.update(dt);if(!missionDone&&Math.hypot(x,z+37)<3.5){missionDone=true;$('status').textContent='🎉 প্রথম গন্তব্যে পৌঁছেছ! এখন শহর ঘুরে দেখো'}}
+for(const obj of npcFlags)obj.rotation.z+=dt;
+const tx=x+Math.sin(angle)*11,tz=z+Math.cos(angle)*11;camera.position.lerp(new T.Vector3(tx,y+7,tz),.09);camera.lookAt(x,y+1.4,z);ren.render(scene,camera)}
+requestAnimationFrame(frame);addEventListener('resize',()=>{ren.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()});
+</script></body></html>
