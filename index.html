@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#132838"><title>চৌদ্দগুষ্টির রাস্তা — Created by Ratul</title>
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#94dafa;color:#fff;font-family:system-ui,"Noto Sans Bengali",sans-serif;touch-action:none}canvas{display:block}button{font:inherit;cursor:pointer}
+#hud{position:fixed;inset:0;pointer-events:none}.plate{background:rgba(11,37,54,.83);border:1px solid rgba(255,210,110,.8);box-shadow:0 7px 22px #1235;border-radius:13px;padding:12px 16px;backdrop-filter:blur(8px)}
+#brand{position:absolute;top:12px;left:12px;font-size:19px;font-weight:900}#brand small{display:block;color:#ffdb84;font-size:11px}
+#mission{position:absolute;top:88px;left:12px;max-width:235px;font-size:14px}#mission b{color:#ffd76e}#status{position:absolute;top:12px;right:12px;font-size:13px}#tip{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:#122e40c7;border-radius:15px;padding:8px 14px;font-size:12px;white-space:nowrap}
+#notice{position:absolute;top:42%;left:50%;transform:translate(-50%,-50%);text-align:center;font-size:19px;font-weight:bold;background:#193747dd;border-radius:12px;padding:12px;display:none}
+#touch{display:none;position:absolute;inset:0;pointer-events:none}#pad{position:absolute;left:22px;bottom:32px;width:125px;height:125px;border-radius:50%;border:2px solid #fff8;background:#173d5680;pointer-events:auto;touch-action:none}#nub{position:absolute;width:52px;height:52px;background:#f2f6f0aa;border:2px solid #fff;border-radius:50%;left:36px;top:36px}
+#acts{position:absolute;bottom:40px;right:22px;display:flex;gap:12px}#acts button{pointer-events:auto;border:2px solid #fff9;background:#173d56ca;color:white;border-radius:50%;width:67px;height:67px;font-weight:800}
+.overlay{position:fixed;inset:0;background:linear-gradient(120deg,#123546db,#173b55db);display:grid;place-items:center;z-index:5;padding:18px}.panel{max-width:470px;width:100%;padding:32px 24px;border:1px solid #ffd475;border-radius:24px;background:#13334ce8;text-align:center;box-shadow:0 18px 70px #0006}.panel h1{font-size:clamp(35px,6vw,54px);margin:0 0 13px;color:#ffda85;line-height:1.25}.panel p{line-height:1.7;color:#e5f4f7}.panel button{background:#ffd26e;color:#23334c;border:0;border-radius:13px;padding:15px 28px;font-weight:900;margin-top:12px;width:100%;font-size:17px}.panel small{display:block;margin-top:18px;color:#bbe5f4}
+.hidden{display:none!important}#pause{pointer-events:auto;position:absolute;top:72px;right:13px;border:1px solid #ffe3a8;background:#16364dcc;color:white;border-radius:10px;padding:8px 12px}
+@media(hover:none),(pointer:coarse){#touch{display:block}#tip{display:none}#brand{font-size:15px}#mission{top:70px;font-size:12px;max-width:195px}}
+</style>
+</head><body>
+<div id="hud" class="hidden">
+<div id="brand" class="plate">🎮 চৌদ্দগুষ্টির রাস্তা<small>Created by Ratul</small></div>
+<div id="status" class="plate">🪙 <span id="coins">0</span> · <span id="zone">শহর</span></div>
+<button id="pause">Ⅱ</button>
+<div id="mission" class="plate">🎯 <b id="missionTitle">চায়ের দোকানে যাও</b><div id="missionDistance">দূরত্ব: -- মিটার</div></div>
+<div id="notice"></div><div id="tip">WASD / Arrow: চলা · Shift: দৌড় · Space: লাফ · Mouse drag: ক্যামেরা</div>
+<div id="touch"><div id="pad"><div id="nub"></div></div><div id="acts"><button id="run">দৌড়</button><button id="jump">লাফ</button></div></div></div>
+<div class="overlay" id="menu"><div class="panel"><div>🌿 বাংলাদেশের শহর ও গ্রামের 3D অ্যাডভেঞ্চার</div><h1>চৌদ্দগুষ্টির<br>রাস্তা</h1><p>রঙিন শহর, সবুজ গ্রাম, চায়ের দোকান ও মজার মিশন। প্রথম playable web foundation!</p><button id="start">▶ খেলা শুরু করো</button><small>Created by Ratul · Alpha 0.1</small><small id="load">3D engine প্রস্তুত হচ্ছে...</small></div></div>
+<div class="overlay hidden" id="paused"><div class="panel"><h1>বিরতি</h1><button id="resume">▶ আবার খেলো</button></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const $=id=>document.getElementById(id);let renderer,scene,camera,player,clock,playing=false,paused=false;
+try{renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.prepend(renderer.domElement);$('load').textContent='✅ প্রস্তুত — খেলা শুরু করতে পারো';}
+catch(e){$('load').textContent='3D Graphics Error: '+e.message;throw e;}
+scene=new THREE.Scene();scene.background=new THREE.Color(0x91d9f1);scene.fog=new THREE.Fog(0x91d9f1,95,190);camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,300);
+scene.add(new THREE.HemisphereLight(0xffffff,0x88a66a,2.2));const sun=new THREE.DirectionalLight(0xffffff,2.3);sun.position.set(-30,55,35);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
+const materials=new Map();function mat(c){if(!materials.has(c))materials.set(c,new THREE.MeshStandardMaterial({color:c,roughness:.85}));return materials.get(c)}
+function mesh(type,color,x,y,z,w,h,d,parent=scene){const g=type==='ball'?new THREE.SphereGeometry(.5,12,10):type==='cyl'?new THREE.CylinderGeometry(.5,.5,1,9):new THREE.BoxGeometry(1,1,1);const a=new THREE.Mesh(g,mat(color));a.position.set(x,y,z);a.scale.set(w,h,d);a.castShadow=type!=='box'||h>.7;a.receiveShadow=true;parent.add(a);return a}
+mesh('box',0x9be783,0,-.3,0,230,.6,230);
+function road(x,z,w,d){mesh('box',0x414d5c,x,.02,z,w,.11,d);if(w>d){for(let p=-104;p<105;p+=13)mesh('box',0xffef9e,p,.095,z,5,.018,.13)}else{for(let p=-104;p<105;p+=13)mesh('box',0xffef9e,x,.095,p,.13,.018,5)}}
+road(-40,0,126,12);road(-42,-35,11,125);road(-10,-44,67,10);road(50,0,95,8);road(48,36,8,79);
+function tree(x,z){mesh('cyl',0x795034,x,1.65,z,.65,3.3,.65);mesh('ball',0x34975b,x,4.2,z,3.4,3.3,3.4);mesh('ball',0x48b46f,x+1,4.3,z+.5,2.6,2.5,2.6)}
+for(let i=0;i<38;i++){let x=-95+(i*37)%186,z=-93+(i*51)%186;if(Math.abs(z)<8||Math.abs(x+42)<9||Math.abs(z+44)<8||Math.abs(x-48)<7)continue;tree(x,z)}
+function building(x,z,w,h,d,c){mesh('box',c,x,h/2,z,w,h,d);mesh('box',0x444859,x,h+.2,z,w+.5,.4,d+.5);for(let iy=2;iy<h-1;iy+=3.8)for(let ix=-w/2+2;ix<w/2-1;ix+=3.4){const a=mesh('box',0x8bd3d7,x+ix,iy,z+d/2+.04,1.6,1.7,.13);a.castShadow=false}mesh('box',0x76503e,x,1.35,z+d/2+.15,1.5,2.7,.13)}
+for(let i=0;i<17;i++){let x=-94+(i%6)*17,z=i<9?-23:-67;building(x,z,10+(i%3),10+(i*7)%15,9,[0xe0b88b,0xe6c9a0,0xb9c5d5,0xffd6ab][i%4])}
+function sign(x,z,color=0xf0ae53){mesh('box',color,x,2.85,z,7,.8,.35);mesh('box',0xf7d6a8,x,1.25,z,7,2.5,.5)}
+sign(-54,6);sign(-29,6,0x64b89b);
+function house(x,z,c){mesh('box',c,x,2,z,7,4,6);const roof=mesh('box',0xa85745,x,4.45,z,8,.8,7);roof.rotation.z=.12;mesh('box',0x6b4b38,x,1.3,z+3.08,1.5,2.6,.2)}
+for(let i=0;i<14;i++)house(25+(i%5)*17,15+Math.floor(i/5)*20,[0xf2d3a1,0x98c6bd,0xf0b8a4,0xe7cd91][i%4]);
+mesh('box',0x54b9db,75,.02,74,36,.08,27);for(let i=0;i<12;i++){mesh('box',0x7cba50,22+i*4,.13,-20,2,.14,15);mesh('box',0x428d45,22+i*4,.23,-20,1.2,.13,14)}
+function vehicle(x,z,c){mesh('box',c,x,1,z,4.5,1.5,7);mesh('box',c,x,2.25,z-.4,3.6,1.4,3.2);for(const dx of [-2.3,2.3])for(const dz of [-2.2,2.2]){const w=mesh('cyl',0x202a35,x+dx,.65,z+dz,1.1,.6,1.1);w.rotation.z=Math.PI/2}}
+vehicle(-48,-15,0xf05e51);vehicle(-27,-8,0x58bca2);
+mesh('box',0xc7814c,20,1,46,10,2,6);mesh('box',0x327d60,20,3.4,46,11,.8,7);mesh('box',0xc7a06d,20,2,49.1,8,1,.3);
+const tea={x:20,z:46};let marker=mesh('cyl',0xffd168,tea.x,.23,tea.z+8,2,.35,2);
+player=new THREE.Group();scene.add(player);const body=mesh('box',0xd98243,0,1.45,0,.88,1.4,.52,player),head=mesh('ball',0xf0bf95,0,2.42,0,.78,.8,.74,player);mesh('ball',0x243746,0,2.8,.07,.8,.3,.73,player);
+for(const x of [-.23,.23]){mesh('box',0x294e6e,x,.49,0,.32,.95,.36,player);mesh('box',0xe8e2d3,x,.1,-.13,.36,.18,.55,player);mesh('ball',0x2b3843,x*.95,2.48,-.35,.11,.12,.09,player)}
+for(const x of [-.65,.65])mesh('box',0xf0bf95,x,1.37,0,.28,1.12,.3,player);
+player.position.set(-60,0,8);const keys=new Set();let yaw=0.2,py=0,vy=0,coins=Number(localStorage.getItem('ratulCoins')||0),mission=0;const goals=[{x:-53,z:6,t:'শহরের দোকানে যাও'},{x:20,z:54,t:'গ্রামের চায়ের দোকানে যাও'}];$('coins').textContent=coins;
+addEventListener('keydown',e=>{keys.add(e.code);if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='Escape'&&playing){paused=!paused;$('paused').classList.toggle('hidden',!paused)}});addEventListener('keyup',e=>keys.delete(e.code));
+let drag=false,oldX=0;renderer.domElement.addEventListener('pointerdown',e=>{drag=true;oldX=e.clientX});addEventListener('pointerup',()=>drag=false);addEventListener('pointermove',e=>{if(drag){yaw-=(e.clientX-oldX)*.006;oldX=e.clientX}});
+let jx=0,jy=0,tRun=false,tJump=false;const pad=$('pad'),nub=$('nub');function padMove(e){const b=pad.getBoundingClientRect(),dx=e.clientX-(b.left+b.width/2),dy=e.clientY-(b.top+b.height/2),len=Math.max(1,Math.hypot(dx,dy)),s=Math.min(1,52/len);jx=dx*s/52;jy=dy*s/52;nub.style.transform='translate('+jx*36+'px,'+jy*36+'px)'}pad.addEventListener('pointerdown',e=>{pad.setPointerCapture(e.pointerId);padMove(e)});pad.addEventListener('pointermove',e=>{if(pad.hasPointerCapture(e.pointerId))padMove(e)});function resetPad(){jx=0;jy=0;nub.style.transform=''}pad.addEventListener('pointerup',resetPad);pad.addEventListener('pointercancel',resetPad);
+$('run').addEventListener('pointerdown',()=>tRun=true);for(const ev of ['pointerup','pointercancel','pointerleave'])$('run').addEventListener(ev,()=>tRun=false);$('jump').addEventListener('pointerdown',()=>tJump=true);
+$('start').onclick=()=>{playing=true;$('menu').classList.add('hidden');$('hud').classList.remove('hidden')};$('pause').onclick=()=>{paused=true;$('paused').classList.remove('hidden')};$('resume').onclick=()=>{paused=false;$('paused').classList.add('hidden')};
+let prev=performance.now();function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,(now-prev)/1000);prev=now;if(playing&&!paused){const f=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-jy,side=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0)+jx;const v=Math.hypot(f,side),speed=(keys.has('ShiftLeft')||tRun?10:5)*dt;let dx=(Math.sin(yaw)*f+Math.cos(yaw)*side)/Math.max(v,1)*speed,dz=(-Math.cos(yaw)*f+Math.sin(yaw)*side)/Math.max(v,1)*speed;player.position.x=THREE.MathUtils.clamp(player.position.x+dx,-108,108);player.position.z=THREE.MathUtils.clamp(player.position.z+dz,-108,108);if(v>.1)player.rotation.y=Math.atan2(-dx,-dz);if((keys.has('Space')||tJump)&&py<=0){vy=8;tJump=false}vy-=21*dt;py=Math.max(0,py+vy*dt);if(!py)vy=0;player.position.y=py;const goal=goals[Math.min(mission,1)],dist=Math.hypot(player.position.x-goal.x,player.position.z-goal.z);$('missionTitle').textContent=mission>=2?'সব মিশন সম্পন্ন!':goal.t;$('missionDistance').textContent=mission>=2?'মিশন শেষ':Math.round(dist)+' মিটার দূরে';$('zone').textContent=player.position.x>0?'🌾 গ্রাম':'🏙️ শহর';if(dist<7&&mission<2){mission++;coins+=30;localStorage.setItem('ratulCoins',coins);$('coins').textContent=coins;$('notice').style.display='block';$('notice').textContent='🎉 মিশন সম্পন্ন! +৩০ কয়েন';setTimeout(()=>$('notice').style.display='none',2800)}}const cx=player.position.x+Math.sin(yaw)*10,cz=player.position.z+Math.cos(yaw)*10;camera.position.lerp(new THREE.Vector3(cx,player.position.y+6.5,cz),.12);camera.lookAt(player.position.x,player.position.y+1.5,player.position.z);renderer.render(scene,camera)}requestAnimationFrame(animate);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
