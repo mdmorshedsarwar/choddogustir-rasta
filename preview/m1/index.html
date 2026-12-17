@@ -10,7 +10,7 @@
 @media(pointer:coarse){#mobile{display:block}#hint{display:none}#credit{bottom:9px;font-size:9px}#top strong{font-size:16px}#mode{font-size:11px}#status{top:82px;font-size:10px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script></head>
-<body><div id="hud"><div id="top" class="pill"><strong>চৌদ্দগুষ্টির রাস্তা</strong><small>Created by Ratul · Art Quality M1</small></div><div id="mode" class="pill">🏘️ বাংলা বাজার<br>🌿 গ্রামপথ</div><div id="status" class="pill">3D মডেল লোড হচ্ছে...</div><div id="hint" class="pill">WASD / Arrow: হাঁটা · Shift: দৌড় · Space: লাফ · Mouse drag: ক্যামেরা</div><div id="mobile"><div id="stick"><div id="nub"></div></div><div id="actions"><button id="run">দৌড়</button><button id="jump">লাফ</button></div></div><div id="credit">CC0 3D models: Quaternius · Concept preview</div><div id="notification" class="pill"></div></div>
+<body><div id="hud"><div id="top" class="pill"><strong>চৌদ্দগুষ্টির রাস্তা</strong><small>Created by Ratul · Art Quality M1.1</small></div><div id="mode" class="pill">🏘️ বাংলা বাজার<br>🌿 গ্রামপথ</div><div id="status" class="pill">3D মডেল লোড হচ্ছে...</div><div id="hint" class="pill">WASD / Arrow: হাঁটা · Shift: দৌড় · Space: লাফ · Mouse drag: ক্যামেরা</div><div id="mobile"><div id="stick"><div id="nub"></div></div><div id="actions"><button id="run">দৌড়</button><button id="jump">লাফ</button></div></div><div id="credit">3D buildings: Quaternius · animated hero: three.js example · Preview</div><div id="notification" class="pill"></div></div>
 <div id="title"><div id="card"><small>বাংলাদেশি কার্টুন ওপেন ওয়ার্ল্ড</small><h1>চৌদ্দগুষ্টির রাস্তা</h1><p>এই নতুন Art Quality Preview-তে আগে বাস্তব GLB চরিত্র, দোকান, ভবন ও গাছের মান পরীক্ষা করছি। এটি এখনও পূর্ণ গেম নয়।</p><button id="start" disabled>মডেল লোড হচ্ছে...</button><p id="loading">3D সম্পদ প্রস্তুত হচ্ছে</p><small>Created by Ratul</small></div></div>
 <script type="module">
 import * as T from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -36,16 +36,76 @@ function loadModel(pack,name,x,z,height,scale,rotation=0){
  },undefined,e=>{console.warn('Missing model:',url,e);failed++;resolve(null)})});
  ready.push(task);return task;
 }
-let hero=null,mixer=null,clips={};
-const heroTask=loadModel('modular_men','Casual',0,0,2.9,1);
-heroTask.then(model=>{if(!model)return;hero=model.root;if(model.animations.length){mixer=new T.AnimationMixer(model.root.children[0]);for(const a of model.animations){clips[a.name.toLowerCase()]=mixer.clipAction(a)}const idle=Object.entries(clips).find(([k])=>/idle|stand/.test(k));if(idle){idle[1].play()}}});
+// M1.1: a model with verified Idle/Walk/Run clips replaces the T-pose preview hero.
+let hero=null,mixer=null,clips={},activeMotion='',animAvailable=false,animRoot=null;
+const heroTask=new Promise(resolve=>{
+ loader.load('https://threejs.org/examples/models/gltf/Soldier.glb',g=>{
+   const obj=g.scene;obj.updateMatrixWorld(true);
+   const bb=new T.Box3().setFromObject(obj),size=bb.getSize(new T.Vector3()),mid=bb.getCenter(new T.Vector3());
+   obj.position.sub(mid);obj.position.y+=size.y/2;
+   const root=new T.Group();root.position.set(0,0,0);root.scale.setScalar(2.9/size.y);root.add(obj);
+   obj.traverse(mesh=>{if(mesh.isMesh){mesh.castShadow=true;mesh.receiveShadow=true}});
+   scene.add(root);hero=root;animRoot=obj;
+   mixer=new T.AnimationMixer(obj);
+   for(const clip of g.animations){clips[clip.name.toLowerCase()]=mixer.clipAction(clip);}
+   animAvailable=!!(clips.idle&&clips.walk&&clips.run);
+   if(clips.idle){clips.idle.play();activeMotion='idle'}
+   loaded++;resolve({root,animations:g.animations,size});
+ },undefined,e=>{failed++;console.error('Animated character unavailable',e);resolve(null)})
+});ready.push(heroTask);
+function setMotion(name){
+ if(!mixer||!clips[name]||name===activeMotion)return;
+ const next=clips[name],prior=clips[activeMotion];
+ next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+ if(prior)prior.crossFadeTo(next,.22,true);
+ activeMotion=name;
+}
 const bldgs=[['2Story_Balcony_Mat',-22,-27,9,0],['2Story_Wide_Mat',-22,-8,9,.15],['2Story_Sign_Mat',-22,13,8,0],['1Story_GableRoof_Mat',-22,34,6,0],['2Story_Columns_Mat',22,-33,9,Math.PI],['2Story_Center_Mat',22,-12,8,Math.PI],['1Story_Sign_Mat',22,12,7,Math.PI],['2Story_GableRoof_Mat',22,35,8,Math.PI]];
 bldgs.forEach(([n,x,z,h,r])=>loadModel('buildings_pack_3',n,x,z,h,1,r));
 for(let i=0;i<12;i++){const x=(i%2?38:-38)+(i%3)*2,z=-43+Math.floor(i/2)*17;loadModel('nature_pack',i%2?'CommonTree_1':'BirchTree_2',x,z,7+i%3,1)}
-for(let i=0;i<4;i++)loadModel('modular_men',i%2?'Farmer':'Casual2',(i%2?12:-12),-31+i*20,2.6,1,i%2?0:Math.PI);
+// NPC models are temporarily disabled to avoid the visible T-pose problem; animated NPCs follow after verified rigs.
+
+// Original Bangladesh-inspired market dressing, restricted to visual preview.
+function signFront(x,z,text,color='#176b68'){
+ const p=new T.Mesh(new T.PlaneGeometry(4.6,1.12),new T.MeshBasicMaterial({map:textureSign(text,color),side:T.DoubleSide}));
+ p.position.set(x,3.8,z);p.rotation.y=x<0?Math.PI/2:-Math.PI/2;scene.add(p);
+}
+function awning(x,z,tone){
+ const top=box(x,2.85,z,4.2,.13,3.9,m(tone));
+ top.rotation.z=(x<0?-.11:.11);
+ for(const dz of [-1.7,1.7])box(x,1.4,z+dz,.12,2.8,.12,m(0x895932));
+ const counter=box(x,1,z,3.3,1.1,1.5,m(0x9b6844));
+ for(let j=0;j<8;j++){
+  const a=new T.Mesh(new T.IcosahedronGeometry(.27,1),m([0xd84e34,0xe6bf33,0x83b95e][j%3]));
+  a.position.set(x-.9+(j%4)*.52,1.75,z-.55+Math.floor(j/4)*.8);scene.add(a);
+ }
+}
+const marketSigns=['রাতুল স্টোর','চা বিস্কুট','সবজি বাজার','মুদি দোকান','মিষ্টি ঘর','ফল বাজার'];
+for(let i=0;i<6;i++){
+ const z=-30+i*11,x=i%2?-13.8:13.8;
+ awning(x,z,[0xe96e50,0xf4b744,0x5bb9ac,0x7e9ce0,0xf18c70,0x70af7f][i]);
+ signFront(i%2?-17.5:17.5,z,marketSigns[i],i%2?'#296c78':'#7f493a');
+}
+// Colored bunting above road, one repeatable cloth strip per triangle.
+for(let z=-41;z<39;z+=16)for(let i=0;i<13;i++){
+ const x=-11+i*1.8;
+ const triangle=new T.Mesh(new T.ConeGeometry(.37,.8,3),new T.MeshStandardMaterial({color:[0xea704b,0xffd268,0x4da49c,0xe7eee0][i%4],side:T.DoubleSide}));
+ triangle.position.set(x,6.1,z);triangle.rotation.z=Math.PI;scene.add(triangle);
+}
+function lamp(x,z){
+ const pole=box(x,2.8,z,.13,5.6,.13,m(0x40535a)),arm=box(x+(x<0?1:-1),5.6,z,2,.12,.13,m(0x40535a));
+ const globe=new T.Mesh(new T.SphereGeometry(.32,10,8),new T.MeshStandardMaterial({color:0xffecc7,emissive:0xe8b36b,emissiveIntensity:.5}));
+ globe.position.set(x+(x<0?2:-2),5.4,z);scene.add(globe);
+}
+for(let z=-43;z<45;z+=19){lamp(-12.3,z);lamp(12.3,z+9)}
+// Side drainage, pedestrian crossing, benches and market carts.
+for(let z=-44;z<45;z+=10){box(-8.1,.12,z,.19,.11,7,m(0x8e9b91));box(8.1,.12,z,.19,.11,7,m(0x8e9b91))}
+for(let k=0;k<7;k++)box(-5+k*1.65,.13,-24,1.0,.018,3.2,m(0xf1efe1));
+for(const z of [-17,26]){box(-11,0.65,z,2,.22,.7,m(0x92623e));box(-11,1.35,z,2,.9,.13,m(0x92623e))}
+
 const npcFlags=[];function missionMarker(x,z){const t=new T.Mesh(new T.TorusGeometry(1.1,.15,8,32),new T.MeshBasicMaterial({color:0xffd36b}));t.position.set(x,3,z);scene.add(t);npcFlags.push(t)}
 missionMarker(0,-37);
-let playing=false,readyGame=false;Promise.allSettled(ready).then(()=>{readyGame=!!hero;$('loading').textContent=hero?'✅ বাস্তব 3D মডেল লোড: '+loaded+'টি; ব্যর্থ: '+failed+'টি':'চরিত্রের GLB মডেল লোড হয়নি। ইন্টারনেট/CDN পরীক্ষা করো।';$('status').textContent=$('loading').textContent;$('start').disabled=!hero;$('start').textContent=hero?'▶ 3D দুনিয়ায় প্রবেশ করো':'মডেল পাওয়া যায়নি';});
+let playing=false,readyGame=false;Promise.allSettled(ready).then(()=>{readyGame=!!hero;$('loading').textContent=hero?'✅ 3D মডেল: '+loaded+'টি; অ্যানিমেশন: '+(animAvailable?'Idle/Walk/Run প্রস্তুত':'অসম্পূর্ণ')+'; ব্যর্থ: '+failed+'টি':'চরিত্রের GLB মডেল লোড হয়নি। ইন্টারনেট/CDN পরীক্ষা করো।';$('status').textContent=$('loading').textContent;$('start').disabled=!hero;$('start').textContent=hero?'▶ 3D দুনিয়ায় প্রবেশ করো':'মডেল পাওয়া যায়নি';});
 $('start').onclick=()=>{if(!readyGame)return;playing=true;$('title').style.display='none';$('status').textContent='মিশন: রাস্তার হলুদ চিহ্নে যাও'};
 let x=0,z=4,y=0,jumpV=0,angle=0,holdRun=false,jumpNow=false,t=performance.now(),joystick={x:0,y:0};const keys=new Set();
 addEventListener('keydown',e=>{keys.add(e.code);if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()});addEventListener('keyup',e=>keys.delete(e.code));
@@ -53,7 +113,7 @@ let drag=false,px=0;ren.domElement.addEventListener('pointerdown',e=>{drag=true;
 const stick=$('stick'),nub=$('nub');function moveStick(e){const r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,k=Math.min(1,49/Math.max(1,Math.hypot(dx,dy)));joystick={x:dx*k/49,y:dy*k/49};nub.style.transform='translate('+joystick.x*35+'px,'+joystick.y*35+'px)'}stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);moveStick(e)};stick.onpointermove=e=>{if(stick.hasPointerCapture(e.pointerId))moveStick(e)};stick.onpointerup=stick.onpointercancel=()=>{joystick={x:0,y:0};nub.style.transform=''};
 $('run').onpointerdown=()=>holdRun=true;$('run').onpointerup=$('run').onpointercancel=()=>holdRun=false;$('jump').onpointerdown=()=>jumpNow=true;
 let missionDone=false;function frame(now){requestAnimationFrame(frame);const dt=Math.min(.045,(now-t)/1000);t=now;
-if(hero&&playing){const fb=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-joystick.y,side=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0)+joystick.x;const len=Math.hypot(fb,side),v=(keys.has('ShiftLeft')||holdRun)?8.5:4.6;
+if(hero&&playing){const fb=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-joystick.y,side=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0)+joystick.x;const len=Math.hypot(fb,side),running=(keys.has('ShiftLeft')||holdRun),v=running?8.5:4.6;setMotion(len>.1?(running?'run':'walk'):'idle');
 if(len>.1){const dx=(Math.sin(angle)*fb+Math.cos(angle)*side)/Math.max(len,1),dz=(-Math.cos(angle)*fb+Math.sin(angle)*side)/Math.max(len,1);x=T.MathUtils.clamp(x+dx*v*dt,-49,49);z=T.MathUtils.clamp(z+dz*v*dt,-49,49);hero.rotation.y=Math.atan2(-dx,-dz)}
 if((keys.has('Space')||jumpNow)&&y<=0){jumpV=7.3;jumpNow=false}jumpV-=20*dt;y=Math.max(0,y+jumpV*dt);if(!y)jumpV=0;hero.position.set(x,y,z);if(mixer)mixer.update(dt);if(!missionDone&&Math.hypot(x,z+37)<3.5){missionDone=true;$('status').textContent='🎉 প্রথম গন্তব্যে পৌঁছেছ! এখন শহর ঘুরে দেখো'}}
 for(const obj of npcFlags)obj.rotation.z+=dt;
